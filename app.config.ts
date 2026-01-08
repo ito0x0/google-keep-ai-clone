@@ -16,7 +16,7 @@ const env = {
   appSlug: "google-keep-ai-clone",
   // S3 URL of the app logo - set this to the URL returned by generate_image when creating custom logo
   // Leave empty to use the default icon from assets/images/icon.png
-  logoUrl: "",
+  logoUrl: "https://storage.googleapis.com/manus-public/ai-keep-drive-logo.png",
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
   androidPackage: bundleId,

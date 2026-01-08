@@ -1,0 +1,77 @@
+# AI Keep Drive - Project TODO
+
+## Phase 1: Core Infrastructure & Data Model
+- [x] Google Keep互換データ構造の実装
+- [ ] Google Drive API連携の実装（認証、読み書き）
+- [x] AsyncStorageキャッシング層の構築
+- [ ] データ同期エンジンの実装
+
+## Phase 2: UI Foundation & Navigation
+- [x] タブナビゲーション構造の構築
+- [x] ホーム画面（メモ一覧）の実装
+- [ ] メモ詳細画面の実装
+- [x] 付箋型メモカードコンポーネント
+- [x] グリッド/リスト表示切り替え機能
+
+## Phase 3: Core Note Features
+- [ ] メモ作成・編集・削除機能
+- [ ] Markdown対応エディタ
+- [ ] タグ機能の実装
+- [ ] 背景色選択機能
+- [ ] チェックリスト機能
+- [ ] 画像・ファイル添付機能
+
+## Phase 4: Search & Filter
+- [ ] 基本検索機能（テキスト検索）
+- [x] タグによるフィルタリング（データレイヤー実装済）
+- [x] ピン留め・アーカイブ機能（データレイヤー実装済）
+- [x] 検索画面の実装
+
+## Phase 5: Google Keep Import
+- [x] Google Takeout JSON解析
+- [x] メモ・タグ・画像のインポート処理
+- [ ] インポート画面の実装
+- [ ] インポート進捗表示
+
+## Phase 6: AI Search & Retrieval
+- [ ] AI検索エンジンの実装（テキスト、タグ、URL対象）
+- [ ] 画像テキスト抽出（OCR）
+- [ ] URL内容取得・キャッシング
+- [ ] 検索結果のランキング
+
+## Phase 7: Web Search & Summarization
+- [ ] Web検索API統合
+- [ ] 検索結果の自動要約
+- [ ] 複数ソース統合
+- [ ] 引用元表示機能
+
+## Phase 8: AI Tools - Basic
+- [ ] 翻訳機能（多言語対応）
+- [ ] 要約機能（複数長さ選択）
+- [ ] 自動編集機能（文法・スタイル改善）
+- [ ] AI Tools画面の実装
+
+## Phase 9: AI Tools - Advanced
+- [ ] 検証機能（エビデンス表示、信頼度スコア）
+- [ ] 水平思考機能（類似情報検索）
+- [ ] 結果の履歴管理・比較
+- [ ] ワンボタン実行UI
+
+## Phase 10: Settings & Configuration
+- [ ] Google Drive連携設定画面
+- [ ] テーマ設定（ライト/ダーク）
+- [ ] 自動保存間隔設定
+- [ ] キャッシュ管理機能
+
+## Phase 11: Branding & Polish
+- [x] アプリロゴの生成・設定
+- [x] カラースキーム最適化
+- [x] アプリ名・説明の設定
+- [x] スプラッシュスクリーン設定
+
+## Phase 12: Testing & Optimization
+- [x] ユニットテスト（データモデル）
+- [x] ユニットテスト（Google Keepインポーター）
+- [ ] 統合テスト（主要フロー）
+- [ ] パフォーマンス最適化
+- [ ] バグ修正・最終調整
