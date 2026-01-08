@@ -1,132 +1,253 @@
-import { Text, View, TextInput, FlatList, Pressable } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  TextInput,
+  Pressable,
+} from "react-native";
 import { useState } from "react";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
-import { IconSymbol } from "@/components/ui/icon-symbol";
+import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 
 interface SearchResult {
   id: string;
   title: string;
-  content: string;
-  type: "note" | "web";
-  source?: string;
+  preview: string;
+  type: "note" | "tag";
+  icon: string;
 }
 
 const MOCK_RESULTS: SearchResult[] = [
   {
     id: "1",
     title: "プロジェクト計画",
-    content: "AI Keep Drive の実装ロードマップ...",
+    preview: "AI Keep Drive の実装ロードマップ...",
     type: "note",
+    icon: "📝",
   },
   {
     id: "2",
-    title: "AI メモアプリの最新トレンド",
-    content: "2024年のメモアプリは AI 機能を中心に...",
-    type: "web",
-    source: "tech-blog.com",
+    title: "会議メモ",
+    preview: "Q1目標について議論...",
+    type: "note",
+    icon: "📝",
+  },
+  {
+    id: "3",
+    title: "プロジェクト",
+    preview: "タグ - 3個のメモ",
+    type: "tag",
+    icon: "🏷️",
   },
 ];
 
 export default function SearchScreen() {
   const colors = useColors();
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  const handleSearch = () => {
-    if (!query.trim()) return;
-    setIsSearching(true);
-    setTimeout(() => {
-      setResults(MOCK_RESULTS);
-      setIsSearching(false);
-    }, 500);
+  const handleSearch = (text: string) => {
+    setSearchQuery(text);
+    if (text.trim().length > 0) {
+      setIsSearching(true);
+      setTimeout(() => {
+        setSearchResults(
+          MOCK_RESULTS.filter(
+            (r) =>
+              r.title.toLowerCase().includes(text.toLowerCase()) ||
+              r.preview.toLowerCase().includes(text.toLowerCase())
+          )
+        );
+        setIsSearching(false);
+      }, 300);
+    } else {
+      setSearchResults([]);
+    }
   };
 
-  const renderResult = ({ item }: { item: SearchResult }) => (
-    <Pressable
-      style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-      className="mb-3 rounded-lg overflow-hidden"
+  const renderSearchResult = (item: SearchResult, index: number) => (
+    <Animated.View
+      key={item.id}
+      entering={ZoomIn.delay(index * 50)}
+      className="w-full"
     >
-      <View className="bg-surface p-4 rounded-lg">
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-base font-semibold text-foreground flex-1">
-            {item.title}
-          </Text>
-          <View className="bg-primary/20 px-2 py-1 rounded">
-            <Text className="text-xs font-medium text-primary">
-              {item.type === "note" ? "メモ" : "Web"}
+      <Pressable
+        style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+        className="bg-surface rounded-xl p-3 mb-2"
+      >
+        <View className="flex-row items-start gap-3">
+          <Text className="text-2xl">{item.icon}</Text>
+          <View className="flex-1">
+            <Text className="text-base font-semibold text-foreground">
+              {item.title}
             </Text>
+            <Text className="text-sm text-muted mt-1 leading-relaxed">
+              {item.preview}
+            </Text>
+            <View className="mt-2">
+              <Text className="text-xs font-medium text-primary">
+                {item.type === "note" ? "メモ" : "タグ"}
+              </Text>
+            </View>
           </View>
         </View>
-        <Text className="text-sm text-muted line-clamp-2">{item.content}</Text>
-        {item.source && (
-          <Text className="text-xs text-muted mt-2">{item.source}</Text>
-        )}
-      </View>
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   );
 
   return (
-    <ScreenContainer className="p-4">
-      {/* Header */}
-      <Text className="text-2xl font-bold text-foreground mb-6">検索</Text>
-
-      {/* Search Bar */}
-      <View className="flex-row items-center gap-2 mb-6 bg-surface rounded-lg px-4 py-3">
-        <IconSymbol name="chevron.left.forwardslash.chevron.right" size={20} color={colors.muted} />
-        <TextInput
-          placeholder="メモを検索..."
-          placeholderTextColor={colors.muted}
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={handleSearch}
-          returnKeyType="search"
-          className="flex-1 text-foreground"
-        />
-        {query && (
-          <Pressable onPress={() => setQuery("")}>
-            <Text className="text-foreground font-semibold">✕</Text>
-          </Pressable>
-        )}
-      </View>
-
-      {/* Search Options */}
-      <View className="flex-row gap-2 mb-6">
-        <Pressable className="flex-1 bg-primary/10 py-2 rounded-lg items-center">
-          <Text className="text-sm font-medium text-primary">AI検索</Text>
-        </Pressable>
-        <Pressable className="flex-1 bg-surface py-2 rounded-lg items-center">
-          <Text className="text-sm font-medium text-foreground">Web検索</Text>
-        </Pressable>
-        <Pressable className="flex-1 bg-surface py-2 rounded-lg items-center">
-          <Text className="text-sm font-medium text-foreground">水平思考</Text>
-        </Pressable>
-      </View>
-
-      {/* Results */}
-      {results.length > 0 ? (
-        <FlatList
-          data={results}
-          renderItem={renderResult}
-          keyExtractor={(item) => item.id}
-          scrollEnabled={false}
-          contentContainerStyle={{ paddingBottom: 20 }}
-        />
-      ) : query ? (
-        <View className="items-center justify-center py-12">
-          <Text className="text-muted text-center">
-            検索結果がありません
-          </Text>
+    <ScreenContainer className="p-0">
+      <Animated.View entering={FadeIn.duration(300)} className="flex-1">
+        {/* Header */}
+        <View className="px-4 pt-4 pb-3 border-b border-border">
+          <Text className="text-3xl font-bold text-foreground">検索</Text>
         </View>
-      ) : (
-        <View className="items-center justify-center py-12">
-          <IconSymbol name="chevron.left.forwardslash.chevron.right" size={48} color={colors.muted} />
-          <Text className="text-muted text-center mt-4">
-            メモやWebを検索してください
-          </Text>
+
+        {/* Search Input */}
+        <View className="px-4 py-3 border-b border-border">
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            }}
+            className="flex-row items-center rounded-full px-4 py-3 border"
+          >
+            <Text className="text-lg mr-3">🔍</Text>
+            <TextInput
+              placeholder="メモ、タグ、キーワードを検索..."
+              placeholderTextColor={colors.muted}
+              value={searchQuery}
+              onChangeText={handleSearch}
+              className="flex-1 text-foreground text-base"
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  setSearchQuery("");
+                  setSearchResults([]);
+                }}
+                style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Text className="text-lg">✕</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
-      )}
+
+        {/* Results */}
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 20 }}>
+          {isSearching && (
+            <View className="px-4 py-6 items-center">
+              <Text className="text-sm text-muted">検索中...</Text>
+            </View>
+          )}
+
+          {!isSearching && searchQuery.length > 0 && searchResults.length > 0 && (
+            <View className="px-4 py-3">
+              <Text className="text-sm font-semibold text-muted mb-3">
+                検索結果 ({searchResults.length})
+              </Text>
+              {searchResults.map((result, idx) =>
+                renderSearchResult(result, idx)
+              )}
+            </View>
+          )}
+
+          {!isSearching && searchQuery.length > 0 && searchResults.length === 0 && (
+            <View className="flex-1 items-center justify-center py-12">
+              <Text className="text-4xl mb-3">🔍</Text>
+              <Text className="text-base font-semibold text-foreground mb-1">
+                結果が見つかりません
+              </Text>
+              <Text className="text-sm text-muted">
+                別のキーワードで試してください
+              </Text>
+            </View>
+          )}
+
+          {searchQuery.length === 0 && (
+            <View className="px-4 py-6">
+              <Text className="text-sm font-semibold text-muted mb-3">
+                💡 検索のコツ
+              </Text>
+              <View className="gap-2">
+                <TipItem
+                  icon="🔤"
+                  title="テキスト検索"
+                  description="メモのタイトルや内容から検索"
+                />
+                <TipItem
+                  icon="🏷️"
+                  title="タグで検索"
+                  description="タグ名を入力して関連メモを表示"
+                />
+                <TipItem
+                  icon="📅"
+                  title="日付で検索"
+                  description="「2026-01-08」など日付を入力"
+                />
+                <TipItem
+                  icon="🎨"
+                  title="色で検索"
+                  description="「黄色」「ピンク」など色で絞り込み"
+                />
+              </View>
+
+              <Text className="text-sm font-semibold text-muted mt-6 mb-3">
+                📌 最近検索した内容
+              </Text>
+              <View className="gap-2">
+                <RecentSearchItem text="プロジェクト" />
+                <RecentSearchItem text="会議" />
+                <RecentSearchItem text="買い物" />
+              </View>
+            </View>
+          )}
+        </ScrollView>
+      </Animated.View>
     </ScreenContainer>
+  );
+}
+
+interface TipItemProps {
+  icon: string;
+  title: string;
+  description: string;
+}
+
+function TipItem({ icon, title, description }: TipItemProps) {
+  return (
+    <View className="bg-surface rounded-lg p-3 flex-row gap-3">
+      <Text className="text-xl">{icon}</Text>
+      <View className="flex-1">
+        <Text className="text-sm font-semibold text-foreground">
+          {title}
+        </Text>
+        <Text className="text-xs text-muted mt-1">
+          {description}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+interface RecentSearchItemProps {
+  text: string;
+}
+
+function RecentSearchItem({ text }: RecentSearchItemProps) {
+  return (
+    <Pressable
+      style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+      className="bg-surface rounded-lg px-3 py-2 flex-row items-center justify-between"
+    >
+      <View className="flex-row items-center gap-2">
+        <Text className="text-sm text-foreground">{text}</Text>
+      </View>
+      <Text className="text-lg">→</Text>
+    </Pressable>
   );
 }

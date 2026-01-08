@@ -1,269 +1,312 @@
-import { ScrollView, Text, View, TouchableOpacity, FlatList, Pressable } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  FlatList,
+  TextInput,
+} from "react-native";
 import { useState } from "react";
 import { ScreenContainer } from "@/components/screen-container";
-import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColors } from "@/hooks/use-colors";
-import { cn } from "@/lib/utils";
-import { NoteCard } from "@/components/note-card";
-import { Note } from "@/lib/types/note";
-import Animated, { FadeIn, Layout } from "react-native-reanimated";
+import { Note, COLOR_CODES } from "@/lib/types/note";
+import { SPACING, GOLDEN_RADIUS } from "@/lib/design/golden-ratio";
+import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 
-interface MockNote {
-  id: string;
-  title: string;
-  content: string;
-  color: "yellow" | "pink" | "blue" | "green" | "purple" | "gray" | "white";
-  tags: string[];
-  updatedAt: Date;
-  isPinned: boolean;
-}
-
-const MOCK_NOTES: MockNote[] = [
+// Mock data
+const MOCK_NOTES: Note[] = [
   {
     id: "1",
     title: "プロジェクト計画",
     content: "AI Keep Drive の実装ロードマップ...",
     color: "yellow",
-    tags: ["プロジェクト", "計画"],
-    updatedAt: new Date(),
+    labels: ["プロジェクト", "計画"],
+    images: [],
+    attachments: [],
     isPinned: true,
+    isArchived: false,
+    createdAt: new Date("2026-01-08"),
+    updatedAt: new Date("2026-01-08"),
+    checklist: [],
   },
   {
     id: "2",
     title: "買い物リスト",
     content: "- 牛乳\n- パン\n- 卵",
     color: "pink",
-    tags: ["買い物"],
-    updatedAt: new Date(Date.now() - 86400000),
+    labels: ["買い物"],
+    images: [],
+    attachments: [],
     isPinned: false,
+    isArchived: false,
+    createdAt: new Date("2026-01-07"),
+    updatedAt: new Date("2026-01-07"),
+    checklist: [],
   },
   {
     id: "3",
     title: "会議メモ",
     content: "Q1目標について議論...",
     color: "blue",
-    tags: ["会議", "重要"],
-    updatedAt: new Date(Date.now() - 172800000),
+    labels: ["会議", "重要"],
+    images: [],
+    attachments: [],
     isPinned: false,
+    isArchived: false,
+    createdAt: new Date("2026-01-06"),
+    updatedAt: new Date("2026-01-06"),
+    checklist: [],
   },
 ];
 
-const convertToNote = (mockNote: MockNote): Note => ({
-  ...mockNote,
-  labels: mockNote.tags,
-  images: [],
-  attachments: [],
-  isArchived: false,
-  createdAt: new Date(),
-  checklist: [],
-});
-
 export default function HomeScreen() {
   const colors = useColors();
-  const [notes, setNotes] = useState<MockNote[]>(MOCK_NOTES);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [displayMode, setDisplayMode] = useState<"grid" | "list">("grid");
+  const [selectedTag, setSelectedTag] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  // フィルタリング
-  const filteredNotes: MockNote[] = selectedTag
-    ? notes.filter((note) => note.tags.includes(selectedTag))
-    : notes;
+  const tags = ["all", "プロジェクト", "会議", "計画", "買い物", "重要"];
 
-  // ピン留めされたメモと通常のメモを分離
-  const pinnedNotes = filteredNotes.filter((note) => note.isPinned);
-  const regularNotes = filteredNotes.filter((note) => !note.isPinned);
+  const filteredNotes = MOCK_NOTES.filter((note) => {
+    const matchesTag =
+      selectedTag === "all" || note.labels.includes(selectedTag);
+    const matchesSearch =
+      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      note.content.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesTag && matchesSearch;
+  });
 
-  // すべてのタグを取得
-  const allTags = Array.from(
-    new Set(notes.flatMap((note) => note.tags))
-  ).sort();
+  const pinnedNotes = filteredNotes.filter((n) => n.isPinned);
+  const regularNotes = filteredNotes.filter((n) => !n.isPinned);
 
-  const EmptyState = () => (
-    <Animated.View
-      entering={FadeIn.duration(400)}
-      className="items-center justify-center py-16"
-    >
-      <Text className="text-6xl mb-4">📝</Text>
-      <Text className="text-lg font-semibold text-foreground mb-2">
-        メモがありません
-      </Text>
-      <Text className="text-sm text-muted text-center px-4">
-        新しいメモを作成して、アイデアを整理しましょう
-      </Text>
-    </Animated.View>
-  );
+  const renderNoteCard = (note: Note, index: number) => {
+    const bgColor = COLOR_CODES[note.color] || COLOR_CODES.white;
+
+    return (
+      <Animated.View
+        key={note.id}
+        entering={ZoomIn.delay(index * 50)}
+        className={displayMode === "grid" ? "flex-1 min-w-[48%]" : "w-full"}
+      >
+        <Pressable
+          style={({ pressed }) => [
+            {
+              opacity: pressed ? 0.85 : 1,
+              transform: [{ scale: pressed ? 0.97 : 1 }],
+            },
+          ]}
+          className="rounded-2xl overflow-hidden"
+        >
+          <View
+            style={{
+              backgroundColor: bgColor,
+              shadowColor: colors.foreground,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.1,
+              shadowRadius: 4,
+              elevation: 2,
+            }}
+            className={`rounded-2xl p-4 ${
+              displayMode === "grid" ? "min-h-[160px]" : "min-h-[100px]"
+            }`}
+          >
+            <View className="flex-row items-start justify-between mb-2">
+              <View className="flex-1">
+                <Text className="text-lg font-bold text-foreground">
+                  {note.title}
+                </Text>
+              </View>
+              {note.isPinned && <Text className="text-lg ml-2">📌</Text>}
+            </View>
+
+            <Text
+              className="text-sm text-foreground/70 mb-3 leading-relaxed"
+              numberOfLines={displayMode === "grid" ? 2 : 1}
+            >
+              {note.content}
+            </Text>
+
+            <View className="flex-row flex-wrap gap-1">
+              {note.labels.map((label) => (
+                <View
+                  key={label}
+                  className="bg-black/10 rounded-full px-2 py-1"
+                >
+                  <Text className="text-xs font-medium text-foreground">
+                    {label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <Text className="text-xs text-foreground/50 mt-3">
+              {new Date(note.updatedAt).toLocaleDateString("ja-JP")}
+            </Text>
+          </View>
+        </Pressable>
+      </Animated.View>
+    );
+  };
 
   return (
     <ScreenContainer className="p-0">
-      <Animated.ScrollView
-        entering={FadeIn.duration(300)}
-        contentContainerStyle={{ paddingBottom: 20 }}
-        className="flex-1"
-      >
+      <Animated.View entering={FadeIn.duration(300)} className="flex-1">
         {/* Header */}
-        <View className="px-4 pt-4 pb-2">
-          <View className="flex-row items-center justify-between mb-6">
-            <Text className="text-3xl font-bold text-foreground">メモ</Text>
-            <View className="flex-row gap-2">
-              <Pressable
-                style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
-                className="p-2.5 rounded-full bg-surface"
-              >
-                <IconSymbol name="chevron.left.forwardslash.chevron.right" size={20} color={colors.primary} />
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
-                className="p-2.5 rounded-full bg-primary"
-              >
-                <IconSymbol name="paperplane.fill" size={20} color="white" />
-              </Pressable>
-            </View>
-          </View>
+        <View className="px-4 pt-4 pb-3 border-b border-border">
+          <Text className="text-3xl font-bold text-foreground">メモ</Text>
+        </View>
 
-          {/* Search Bar */}
-          <View className="bg-surface rounded-full px-4 py-3 flex-row items-center gap-3 mb-4">
-            <IconSymbol name="chevron.left.forwardslash.chevron.right" size={18} color={colors.muted} />
-            <Text className="text-foreground opacity-50 flex-1">メモを検索...</Text>
+        {/* Search Bar */}
+        <View className="px-4 py-3 border-b border-border">
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            }}
+            className="flex-row items-center rounded-full px-4 py-2.5 border"
+          >
+            <Text className="text-lg mr-2">🔍</Text>
+            <TextInput
+              placeholder="メモを検索..."
+              placeholderTextColor={colors.muted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              className="flex-1 text-foreground"
+            />
           </View>
+        </View>
 
-          {/* View Mode Toggle */}
+        {/* Controls */}
+        <View className="px-4 py-3 flex-row items-center justify-between border-b border-border">
           <View className="flex-row gap-2">
             <Pressable
-              onPress={() => setViewMode("grid")}
-              style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-              className={cn(
-                "flex-1 py-2.5 rounded-lg items-center",
-                viewMode === "grid" ? "bg-primary" : "bg-surface"
-              )}
+              onPress={() => setDisplayMode("grid")}
+              style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
+              className={`px-3 py-1.5 rounded-lg ${
+                displayMode === "grid"
+                  ? "bg-primary"
+                  : "bg-surface"
+              }`}
             >
-              <Text className={cn("font-semibold text-sm", viewMode === "grid" ? "text-white" : "text-foreground")}>
-                グリッド
+              <Text
+                className={`text-sm font-semibold ${
+                  displayMode === "grid"
+                    ? "text-white"
+                    : "text-foreground"
+                }`}
+              >
+                ⊞ グリッド
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setViewMode("list")}
-              style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-              className={cn(
-                "flex-1 py-2.5 rounded-lg items-center",
-                viewMode === "list" ? "bg-primary" : "bg-surface"
-              )}
+              onPress={() => setDisplayMode("list")}
+              style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
+              className={`px-3 py-1.5 rounded-lg ${
+                displayMode === "list"
+                  ? "bg-primary"
+                  : "bg-surface"
+              }`}
             >
-              <Text className={cn("font-semibold text-sm", viewMode === "list" ? "text-white" : "text-foreground")}>
-                リスト
+              <Text
+                className={`text-sm font-semibold ${
+                  displayMode === "list"
+                    ? "text-white"
+                    : "text-foreground"
+                }`}
+              >
+                ≡ リスト
               </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Tags Filter */}
-        {allTags.length > 0 && (
-          <View className="px-4 py-3">
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8 }}
-              className="flex-row"
+        {/* Tags */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="px-4 py-2 border-b border-border"
+          contentContainerStyle={{ gap: 8, paddingVertical: 8 }}
+        >
+          {tags.map((tag) => (
+            <Pressable
+              key={tag}
+              onPress={() => setSelectedTag(tag)}
+              style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+              className={`px-3 py-1.5 rounded-full ${
+                selectedTag === tag
+                  ? "bg-primary"
+                  : "bg-surface border border-border"
+              }`}
             >
-              <Pressable
-                onPress={() => setSelectedTag(null)}
-                style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-                className={cn(
-                  "px-3 py-1.5 rounded-full",
-                  selectedTag === null ? "bg-primary" : "bg-surface border border-border"
-                )}
+              <Text
+                className={`text-sm font-medium ${
+                  selectedTag === tag
+                    ? "text-white"
+                    : "text-foreground"
+                }`}
               >
-                <Text className={cn("text-sm font-medium", selectedTag === null ? "text-white" : "text-foreground")}>
-                  すべて
-                </Text>
-              </Pressable>
-              {allTags.map((tag) => (
-                <Pressable
-                  key={tag}
-                  onPress={() => setSelectedTag(tag)}
-                  style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-                  className={cn(
-                    "px-3 py-1.5 rounded-full",
-                    selectedTag === tag ? "bg-primary" : "bg-surface border border-border"
-                  )}
-                >
-                  <Text className={cn("text-sm font-medium", selectedTag === tag ? "text-white" : "text-foreground")}>
-                    {tag}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* Pinned Notes */}
-        {pinnedNotes.length > 0 && (
-          <View className="px-4 py-2">
-            <Text className="text-xs font-semibold text-muted uppercase mb-2">
-              ピン留め
-            </Text>
-            {viewMode === "grid" ? (
-              <View className="flex-row flex-wrap justify-between">
-                {pinnedNotes.map((note) => (
-                  <NoteCard
-                    key={note.id}
-                    note={convertToNote(note)}
-                    variant="grid"
-                  />
-                ))}
-              </View>
-            ) : (
-              <FlatList
-                data={pinnedNotes}
-                renderItem={({ item }) => (
-                  <NoteCard
-                    note={convertToNote(item)}
-                    variant="list"
-                  />
-                )}
-                keyExtractor={(item) => item.id}
-                scrollEnabled={false}
-              />
-            )}
-          </View>
-        )}
-
-        {/* Regular Notes */}
-        {regularNotes.length > 0 && (
-          <View className="px-4 py-2">
-            {pinnedNotes.length > 0 && (
-              <Text className="text-xs font-semibold text-muted uppercase mb-2">
-                その他
+                {tag === "all" ? "すべて" : tag}
               </Text>
-            )}
-            {viewMode === "grid" ? (
-              <View className="flex-row flex-wrap justify-between">
-                {regularNotes.map((note) => (
-                  <NoteCard
-                    key={note.id}
-                    note={convertToNote(note)}
-                    variant="grid"
-                  />
-                ))}
-              </View>
-            ) : (
-              <FlatList
-                data={regularNotes}
-                renderItem={({ item }) => (
-                  <NoteCard
-                    note={convertToNote(item)}
-                    variant="list"
-                  />
-                )}
-                keyExtractor={(item) => item.id}
-                scrollEnabled={false}
-              />
-            )}
-          </View>
-        )}
+            </Pressable>
+          ))}
+        </ScrollView>
 
-        {/* Empty State */}
-        {filteredNotes.length === 0 && <EmptyState />}
-      </Animated.ScrollView>
+        {/* Content */}
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 20 }}>
+          {/* Pinned Notes */}
+          {pinnedNotes.length > 0 && (
+            <View className="px-4 py-3">
+              <Text className="text-sm font-semibold text-muted mb-2">
+                📌 ピン留め
+              </Text>
+              <View
+                className={
+                  displayMode === "grid"
+                    ? "flex-row flex-wrap gap-3"
+                    : "gap-2"
+                }
+              >
+                {pinnedNotes.map((note, idx) => renderNoteCard(note, idx))}
+              </View>
+            </View>
+          )}
+
+          {/* Regular Notes */}
+          {regularNotes.length > 0 && (
+            <View className="px-4 py-3">
+              {pinnedNotes.length > 0 && (
+                <Text className="text-sm font-semibold text-muted mb-2">
+                  その他
+                </Text>
+              )}
+              <View
+                className={
+                  displayMode === "grid"
+                    ? "flex-row flex-wrap gap-3"
+                    : "gap-2"
+                }
+              >
+                {regularNotes.map((note, idx) =>
+                  renderNoteCard(note, idx + pinnedNotes.length)
+                )}
+              </View>
+            </View>
+          )}
+
+          {/* Empty State */}
+          {filteredNotes.length === 0 && (
+            <View className="flex-1 items-center justify-center py-12">
+              <Text className="text-4xl mb-3">📝</Text>
+              <Text className="text-lg font-semibold text-foreground mb-1">
+                メモがありません
+              </Text>
+              <Text className="text-sm text-muted">
+                新しいメモを作成してみましょう
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      </Animated.View>
     </ScreenContainer>
   );
 }
